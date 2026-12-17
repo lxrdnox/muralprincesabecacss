@@ -333,3 +333,25 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   .hero-music-icon,.history-click-gif,.hero-sub img {content:url("assets/adesivo-17.gif") / ""}
   .hero-music-icon:last-child {content:url("assets/adesivo-19.gif") / ""}
 }
+
+/* Fundo lilás da Kuromi em telas maiores */
+@media (min-width:731px) {
+  body {background-color:#faf4ff}
+  body::before,body:not(.playlist)::before {
+    background-image:url("assets/kuromi-desktop.jpg");
+    background-position:center;
+    background-size:cover;
+    opacity:.32;
+  }
+  .hero-left,.playlist header {
+    background:radial-gradient(ellipse closest-side,#fff9fff2 20%,#fff9ffc9 76%,transparent 135%);
+    border-radius:28px;
+  }
+  .hero-left {padding:20px 0}
+  .hero-eyebrow,.nav-brand,.hero-music-title {color:#512454}
+  .hero-sub {color:#40283f;font-weight:700}
+  .hero h1 {color:#272344}
+  .hero h1 span,.stat-num {color:#832b71}
+  .fab-add {background:#573a77}
+  .month-header {background:#fffaffdb;padding:9px 14px;border-radius:14px}
+}

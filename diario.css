@@ -364,3 +364,20 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   #fMood option:checked {background:#ffe4ef;color:#9e2e60;font-weight:900}
   #fMood option::checkmark {order:1;margin-left:auto;color:#b5396a}
 }
+
+.chapter-back {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:44px;
+  margin-top:14px;
+  padding:9px 16px;
+  border-radius:14px;
+  background:#fff9fd;
+  border:1px solid #e9bfdc;
+  box-shadow:var(--shadow);
+  color:#733562;
+  font-weight:800;
+}
+.chapter-back:hover,.chapter-back:focus-visible {background:#f7e7fa;transform:translateY(-2px)}
+.empty-state {background:var(--paper);border:1px dashed var(--line);border-radius:20px}

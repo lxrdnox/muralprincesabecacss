@@ -62,6 +62,8 @@
     appId: "1:506473995430:web:d26f7aad0d92446cb3e867"
   };
 
+  // Mesmo formato de dados e permissões do mural original, com IDs próprios.
+  var chapterPrefix = 'capitulo2_';
   var db = null;
   if (firebaseConfig.apiKey.indexOf('COLE_') !== 0 && typeof firebase !== 'undefined') {
     firebase.initializeApp(firebaseConfig);
@@ -982,7 +984,9 @@
     addFormSubmit.disabled = true;
     addFormStatus.textContent = 'publicando...';
 
-    db.collection('mensagens').add(data).then(function () {
+    var messages = db.collection('mensagens');
+    var ref = messages.doc(chapterPrefix + messages.doc().id);
+    ref.set(data).then(function () {
       addForm.reset();
       addFormSubmit.disabled = false;
       addFormStatus.textContent = '✔ mensagem publicada!';
@@ -1082,11 +1086,24 @@
 
   // Escuta o banco em tempo real: toda mensagem nova aparece pra todo mundo, na hora
   if (db) {
-    db.collection('mensagens').orderBy('createdAt', 'desc').onSnapshot(function (snapshot) {
+    db.collection('mensagens')
+      .orderBy(firebase.firestore.FieldPath.documentId())
+      .startAt(chapterPrefix).endAt(chapterPrefix + '\uf8ff')
+      .onSnapshot(function (snapshot) {
+      // A consulta por intervalo ordena por ID. Exiba as mais recentes primeiro.
+      function created(doc) {
+        var data = doc.data();
+        return data.createdAt && data.createdAt.toMillis
+          ? data.createdAt.toMillis() : Date.parse(data.dateISO) || 0;
+      }
+      var entries = snapshot.docs.slice().sort((a,b) => created(b) - created(a));
+      emptyState.querySelector('p').textContent = entries.length
+        ? 'nenhuma entrada por aqui ainda...'
+        : 'Um novo capítulo começa aqui. A primeira cartinha pode ser sua.';
       document.querySelectorAll('.cards-grid .card[data-id]').forEach(function (el) { el.remove(); });
       // Mantém a ordem cronológica dos meses e destaca as fixadas em cada mês.
       var months = new Map();
-      snapshot.forEach(function (doc) {
+      entries.forEach(function (doc) {
         var card = renderCard(doc.id, doc.data());
         if (!months.has(card.dataset.month)) months.set(card.dataset.month, []);
         months.get(card.dataset.month).push(card);
@@ -1095,7 +1112,7 @@
         cards.sort((a,b) => Number(b.classList.contains('pinned')) - Number(a.classList.contains('pinned')));
         cardsGrid.append(...cards);
       });
-      atualizarEstatísticas(snapshot);
+      atualizarEstatísticas(entries);
       applyFilters();
     }, function (err) {
       console.error('Erro ao carregar mensagens do Firestore:', err);

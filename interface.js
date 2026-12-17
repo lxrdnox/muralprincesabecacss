@@ -18,6 +18,7 @@
     <div class="hero-eyebrow">diário visual</div>
     <h1><img src="assets/adesivo-2.gif" style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;"> um cantinho <img src="assets/adesivo-3.gif" style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;"><br><img src="assets/adesivo-4.gif" style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;"> <span>apenas para você</span> <img src="assets/adesivo-4.gif" style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;"></h1>
     <p class="hero-sub">Cada entrada é uma memória guardada com carinho. Um dia de cada vez, pra você. <img src="assets/adesivo-5.gif" style="width:22px;height:22px;image-rendering:pixelated;vertical-align:middle;"></p>
+    <a class="chapter-back" href="https://lxrdnox.github.io/muraldaprincesabeca/?v=memorias"><span aria-hidden="true">←</span> Revisitar nossas memórias</a>
     <div class="hero-stats">
       <div class="stat">
         <span class="stat-num" id="statEntradas">0</span>

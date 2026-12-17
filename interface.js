@@ -143,10 +143,10 @@
     <label>
       humor
       <select id="fMood" required>
-        <option value="apaixonado">💖 apaixonado</option>
-        <option value="saudade">💜 saudade</option>
-        <option value="feliz">✨ feliz</option>
-        <option value="animado">🌱 animado</option>
+        <option value="apaixonado">apaixonado</option>
+        <option value="saudade">saudade</option>
+        <option value="feliz">feliz</option>
+        <option value="animado">animado</option>
       </select>
     </label>
     <label>

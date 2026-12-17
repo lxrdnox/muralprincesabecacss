@@ -305,12 +305,7 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
 
 /* Capa da Kuromi no celular */
 @media (max-width:730px) {
-  body:not(.playlist)::before {
-    background-image:linear-gradient(#fff0fd0a 10%,#ffeaf9a6 29%,#fff0fabf 42%,#fee8ffa6),url("assets/kuromi-mobile.jpg");
-    background-size:100% 100%,max(226vw,151dvh) auto;
-    background-position:center,64% 16%;
-    opacity:.14;
-  }
+  body:not(.playlist)::before {background-image:none}
   .hero {margin-top:0}
   .hero-left {position:relative;padding-top:66vw}
   .hero-left::before {

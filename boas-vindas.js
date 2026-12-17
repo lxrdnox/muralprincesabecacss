@@ -11,7 +11,7 @@
   greeting.innerHTML = `
     <img src="assets/adesivo-1.gif" width="52" height="52" alt="">
     <h2 id="welcomeTitle">Um cantinho apenas para você</h2>
-    <p>Rebeca, cada entrada aqui é uma memória guardada com carinho. Entre cartinhas, fotos e músicas, tem um pouquinho da nossa história.</p>
+    <p>Minha princesa, cada entrada aqui é uma memória guardada com carinho. Entre cartinhas, fotos e músicas, tem um pouquinho da nossa história.</p>
     <p>Dei uma cara nova ao nosso cantinho pensando em você. Espero que, ao abrir cada cartinha, você sinta o meu abraço.</p>
     <form method="dialog">
       <button autofocus>Entrar no nosso cantinho</button>

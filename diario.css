@@ -305,22 +305,20 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
 
 /* Capa da Kuromi no celular */
 @media (max-width:730px) {
-  body:not(.playlist)::before {
-    background-image:linear-gradient(#fff0fd0a 10%,#ffeaf9a6 29%,#fff0fabf 42%,#fee8ffa6),url("assets/kuromi-mobile.jpg");
-    background-size:100% 100%,max(226vw,151dvh) auto;
-    background-position:center,64% 16%;
-    opacity:.14;
+  body::before,body:not(.playlist)::before {
+    background:url("assets/kuromi-mobile.jpg") center top / contain no-repeat;
+    opacity:.10;
   }
-  .hero {margin-top:0}
-  .hero-left {position:relative;padding-top:66vw}
+  .hero {margin-top:16px}
   .hero-left::before {
     content:"";
-    position:absolute;
-    inset:0 calc(50% - 50vw) auto;
-    height:70vw;
-    background:linear-gradient(transparent 62%,#fff4f8 100%),url("assets/kuromi-mobile.jpg") 74% 24%/160% auto;
-    z-index:-1;
-    pointer-events:none;
+    display:block;
+    width:min(100%,45svh);
+    aspect-ratio:736/1087;
+    margin:0 auto 18px;
+    background:url("assets/kuromi-mobile.jpg") center / contain no-repeat;
+    outline:4px solid white;
+    box-shadow:var(--shadow);
   }
   .hero-eyebrow,.nav-brand,.hero-music-title {color:#512454}
   .hero-sub {color:#40283f;font-weight:700}
@@ -334,14 +332,14 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   .hero-music-icon:last-child {content:url("assets/adesivo-19.gif") / ""}
 }
 
-/* Fundo lilás da Kuromi em telas maiores */
+/* Fundo rosa da Kuromi em telas maiores */
 @media (min-width:731px) {
-  body {background-color:#faf4ff}
+  body {background-color:#fff4f8}
   body::before,body:not(.playlist)::before {
-    background-image:url("assets/kuromi-desktop.jpg");
-    background-position:center;
+    background-image:url("assets/kuromi-mobile.jpg");
+    background-position:center 31%;
     background-size:cover;
-    opacity:.32;
+    opacity:.25;
   }
   .hero-left,.playlist header {
     background:radial-gradient(ellipse closest-side,#fff9fff2 20%,#fff9ffc9 76%,transparent 135%);

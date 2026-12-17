@@ -252,3 +252,53 @@ html {scroll-padding-block:84px calc(80px + var(--bottom))}
   body:has(.fab-add)::after {display:none}
   body:has(.hero-music-form :focus) :is(.fab-add,.chat-launch) {visibility:hidden}
 }
+
+/* Mural e cartinhas */
+body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
+.fab-add::before,.fab-add::after {
+  content:"";
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:22px;
+  height:4px;
+  border-radius:2px;
+  background:currentColor;
+  transform:translate(-50%,-50%);
+}
+.fab-add::after {width:4px;height:22px}
+.card-expanded-clone,.reply-list {scrollbar-width:none}
+.card-expanded-clone::-webkit-scrollbar,.reply-list::-webkit-scrollbar {display:none}
+
+/* Primeira visita */
+.welcome {
+  margin:auto;
+  width:min(92%,510px);
+  max-height:90dvh;
+  padding:clamp(14px,4vw,32px);
+  border:0;
+  color:var(--ink);
+  background:transparent;
+  text-align:center;
+  text-wrap:pretty;
+  scrollbar-width:none;
+}
+.welcome[open] {animation:appear .5s ease-out}
+.welcome::backdrop {background:#fff5f9d9;backdrop-filter:blur(14px)}
+.welcome h2 {
+  font:600 clamp(29px,5vw,42px)/1.1 var(--title);
+  color:var(--rose);
+  text-wrap:balance;
+  margin:10px auto 20px;
+}
+.welcome p {font-size:clamp(16px,2vw,18px);line-height:1.6;margin-bottom:16px}
+.welcome button {
+  background:var(--rose);
+  padding:13px 22px;
+  margin:10px auto;
+  color:white;
+  border-radius:15px;
+  box-shadow:0 6px 20px #b5396a30;
+}
+.welcome button:hover {background:#9c305a}
+.hero h1[tabindex="-1"]:focus {outline:none}

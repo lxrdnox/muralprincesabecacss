@@ -7,18 +7,33 @@
     year: 'numeric'
   });
 
-  function updateMusicDate() {
-    var today = brasiliaDate.format(new Date());
-    if (dateElement.textContent !== today) dateElement.textContent = today;
+  // O dia 1 do novo capítulo foi 17/12/2026, no horário de Brasília.
+  var chapterStart = Date.UTC(2026, 11, 17);
+  var lastDay;
+  function updateDiaryDate() {
+    var now = new Date();
+    var today = brasiliaDate.format(now);
+    if (lastDay === today) return;
+    lastDay = today;
+    dateElement.textContent = today;
+    var parts = {};
+    brasiliaDate.formatToParts(now).forEach(function (part) {
+      parts[part.type] = part.value;
+    });
+    var calendarDay = Date.UTC(parts.year, parts.month - 1, parts.day);
+    var days = Math.max(1, 1 + (calendarDay - chapterStart) / 86400000);
+    countUp('statDias', days);
+    document.getElementById('navBadgeDias').textContent = days + 'º dia';
+    document.getElementById('statDiasLabel').textContent = days === 1 ? 'dia' : 'dias';
   }
 
-  updateMusicDate();
+  updateDiaryDate();
   // Detecta a virada do dia em Brasília, inclusive com a página aberta.
-  window.setInterval(updateMusicDate, 1000);
+  window.setInterval(updateDiaryDate, 1000);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) updateMusicDate();
+    if (!document.hidden) updateDiaryDate();
   });
-  window.addEventListener('focus', updateMusicDate);
+  window.addEventListener('focus', updateDiaryDate);
 })();
 
 (function () {
@@ -998,17 +1013,6 @@
     });
   });
 
-  // ── DATA DE INÍCIO DO MURAL (dia 1) ──
-  var START_DATE = new Date(2026, 7, 17); // 17 de agosto de 2026 (mês 7 = agosto, base 0)
-
-  function calcDias() {
-    var hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    var inicio = new Date(START_DATE);
-    inicio.setHours(0, 0, 0, 0);
-    return Math.floor((hoje - inicio) / 86400000);
-  }
-
   function atualizarEstatísticas(snapshot) {
     var moodCounts = { apaixonado: 0, saudade: 0, feliz: 0, animado: 0 };
     var charCounts = { hk: 0, ku: 0, mm: 0 };
@@ -1033,15 +1037,8 @@
       monthCounts[label] = (monthCounts[label] || 0) + 1;
     });
 
-    var dias = calcDias();
-
     // Hero stats
     countUp('statEntradas', total);
-    countUp('statDias', dias);
-
-    // Nav badge
-    document.getElementById('navBadgeDias').textContent = dias + 'º dia';
-    document.getElementById('statDiasLabel').textContent = dias > 1 ? 'dias' : 'dia';
 
     // Filter bar
     document.getElementById('fCountAll').textContent = total;
@@ -1126,13 +1123,6 @@
     emptyState.querySelector('p').textContent = 'Mural indisponível. Confira sua conexão e recarregue a página.';
   }
 
-  // Dias sempre atualiza mesmo sem banco configurado
-  (function () {
-    var dias = calcDias();
-    countUp('statDias', dias);
-    document.getElementById('navBadgeDias').textContent = dias + 'º dia';
-    document.getElementById('statDiasLabel').textContent = dias > 1 ? 'dias' : 'dia';
-  })();
 })();
 
 setupDiary()

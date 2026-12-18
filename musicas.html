@@ -140,7 +140,7 @@
 
 
   if (db) {
-    db.collection('configuracoes').where('type', '==', 'music-history').onSnapshot(function (snapshot) {
+    db.collection('configuracoes').where('type', 'in', ['music-history', 'music-history-capitulo2']).onSnapshot(function (snapshot) {
       musicHistoryEntries = [];
       snapshot.forEach(function (doc) {
         var entry = doc.data();

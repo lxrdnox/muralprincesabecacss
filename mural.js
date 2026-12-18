@@ -547,8 +547,8 @@
   var heroMusicName = document.getElementById('heroMusicName');
   var heroMusicNote = document.getElementById('heroMusicNote');
   function musicDate(entry) {
-    var date = entry.dateISO ? new Date(entry.dateISO) :
-      (entry.updatedAt && entry.updatedAt.toDate ? entry.updatedAt.toDate() : null);
+    var date = entry.updatedAt && entry.updatedAt.toDate ? entry.updatedAt.toDate() :
+      (entry.dateISO ? new Date(entry.dateISO) : null);
     return date && !isNaN(date.getTime()) ? date : null;
   }
 
@@ -568,40 +568,21 @@
     }
 
     var configs = db.collection('configuracoes');
-    var currentRef = configs.doc('musica-do-dia');
-    var historyRef = configs.doc();
-    var legacyRef = configs.doc();
     var entry = {
       type: 'music-history',
+      chapter: 'capitulo2',
       youtubeUrl: youtubeUrl,
       name: heroMusicName.value.trim(),
       note: heroMusicNote.value.trim(),
-      dateISO: new Date().toISOString()
+      dateISO: new Date().toISOString(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
     heroMusicSave.disabled = true;
     setHeroMusicSaveButton(heroMusicSave, 'salvando...');
     heroMusicStatus.textContent = '';
 
-    // A troca e o histórico são salvos juntos, inclusive se duas pessoas salvarem.
-    db.runTransaction(function (transaction) {
-      return transaction.get(currentRef).then(function (snapshot) {
-        var previous = snapshot.exists ? snapshot.data() : {};
-        if (previous.youtubeUrl && !previous.historyId) {
-          var previousDate = musicDate(previous);
-          transaction.set(legacyRef, {
-            type: 'music-history', youtubeUrl: previous.youtubeUrl,
-            name: previous.name || '', note: previous.note || '',
-            dateISO: previousDate ? previousDate.toISOString() : null
-          });
-        }
-        transaction.set(historyRef, entry);
-        transaction.set(currentRef, {
-          youtubeUrl: entry.youtubeUrl, name: entry.name, note: entry.note,
-          dateISO: entry.dateISO, historyId: historyRef.id,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      });
-    }).then(function () {
+    // Cada dedicação é uma entrada do capítulo novo. A mais recente toca no player.
+    configs.add(entry).then(function () {
       document.getElementById('musicEditor').open = false;
       heroMusicName.value = '';
       heroMusicNote.value = '';
@@ -619,8 +600,16 @@
   });
 
   if (db) {
-    db.collection('configuracoes').doc('musica-do-dia').onSnapshot(function (doc) {
-      currentMusic = doc.exists ? doc.data() : {};
+    db.collection('configuracoes').where('type', '==', 'music-history').onSnapshot(function (snapshot) {
+      var entries = [];
+      snapshot.forEach(function (doc) {
+        var data = doc.data();
+        if (data.chapter === 'capitulo2') entries.push(data);
+      });
+      entries.sort(function (a, b) {
+        return (musicDate(b) || 0) - (musicDate(a) || 0);
+      });
+      currentMusic = entries[0] || {};
       var savedName = document.getElementById('heroMusicSavedName');
       var savedNote = document.getElementById('heroMusicSavedNote');
       savedName.dataset.original = currentMusic.name || '';

@@ -80,8 +80,8 @@
   });
 
   function musicDate(entry) {
-    var date = entry.dateISO ? new Date(entry.dateISO) :
-      (entry.updatedAt && entry.updatedAt.toDate ? entry.updatedAt.toDate() : null);
+    var date = entry.updatedAt && entry.updatedAt.toDate ? entry.updatedAt.toDate() :
+      (entry.dateISO ? new Date(entry.dateISO) : null);
     return date && !isNaN(date.getTime()) ? date : null;
   }
 
@@ -140,16 +140,12 @@
 
 
   if (db) {
-    db.collection('configuracoes').doc('musica-do-dia').onSnapshot(function (doc) {
-      currentMusic = doc.exists ? doc.data() : {};
-      renderMusicHistory();
-    }, function () {
-      historyFailed = true;
-      renderMusicHistory();
-    });
     db.collection('configuracoes').where('type', '==', 'music-history').onSnapshot(function (snapshot) {
       musicHistoryEntries = [];
-      snapshot.forEach(function (doc) { musicHistoryEntries.push(doc.data()); });
+      snapshot.forEach(function (doc) {
+        var entry = doc.data();
+        if (entry.chapter === 'capitulo2') musicHistoryEntries.push(entry);
+      });
       historyFailed = false;
       renderMusicHistory();
     }, function (err) {

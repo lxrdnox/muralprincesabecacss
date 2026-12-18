@@ -165,6 +165,8 @@ summary {color:var(--rose);font-size:14px;padding:10px;font-weight:800}
 .add-form-check input {width:18px;height:18px}
 .view-confirm-wrap {text-align:center;padding-bottom:14px}
 .view-confirm-btn {color:var(--rose);background:var(--blush);border-radius:12px;padding:10px}
+.view-confirm-btn,.add-form-submit {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.button-gif {display:inline-block;width:25px;height:25px;object-fit:contain;image-rendering:pixelated;flex:none}
 .reply-panel {padding:18px;background:#fff5fa;border-top:1px dashed var(--line)}
 .reply-list {max-height:220px;overflow:auto;margin:12px 0}
 .reply-item {background:white;padding:10px;border-radius:12px;margin:6px 0}

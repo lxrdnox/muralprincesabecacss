@@ -166,7 +166,7 @@
       <input type="checkbox" id="fFromRebeca">
       destacar como mensagem da Rebeca ✨
     </label>
-    <button type="submit" class="add-form-submit" id="addFormSubmit">publicar no mural 💌</button>
+    <button type="submit" class="add-form-submit" id="addFormSubmit">publicar no mural <img class="button-gif" src="assets/kuromi-beijo.gif" alt="" aria-hidden="true"></button>
     <p class="add-form-status" id="addFormStatus"></p>
   </form>
 </div>`

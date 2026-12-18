@@ -113,14 +113,14 @@
         btn.innerHTML = '✔ confirmação enviada!';
         setTimeout(function () {
           btn.disabled = false;
-          btn.innerHTML = '👀 visualizei essa mensagem';
+          btn.innerHTML = viewConfirmLabel;
         }, 3500);
       }).catch(function (err) {
         console.error('Erro ao enviar via EmailJS:', err);
         btn.innerHTML = '⚠ erro ao enviar, tente de novo';
         setTimeout(function () {
           btn.disabled = false;
-          btn.innerHTML = '👀 visualizei essa mensagem';
+          btn.innerHTML = viewConfirmLabel;
         }, 3500);
       });
     } else {
@@ -136,12 +136,13 @@
 
       setTimeout(function () {
         btn.disabled = false;
-        btn.innerHTML = '👀 visualizei essa mensagem';
+        btn.innerHTML = viewConfirmLabel;
       }, 3500);
     }
   }
 
   var overlay = document.getElementById('muralOverlay');
+  var viewConfirmLabel = '<img class="button-gif" src="assets/hello-kitty-acenando.gif" alt="" aria-hidden="true">visualizei essa mensagem';
   var activeClone = null;
   var activeOriginal = null;
   var activeRepliesUnsubscribe = null;
@@ -295,7 +296,7 @@
     var confirmBtn = document.createElement('button');
     confirmBtn.className = 'view-confirm-btn';
     confirmBtn.type = 'button';
-    confirmBtn.innerHTML = '👀 visualizei essa mensagem';
+    confirmBtn.innerHTML = viewConfirmLabel;
     confirmWrap.appendChild(confirmBtn);
     clone.appendChild(confirmWrap);
     var close = document.createElement('button');

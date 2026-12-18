@@ -491,10 +491,16 @@
       }
 
       if (/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
-        return { url: 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0' };
+        return {
+          url: 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0',
+          saveUrl: 'https://www.youtube.com/watch?v=' + videoId
+        };
       }
       if (/^[A-Za-z0-9_-]{10,80}$/.test(playlistId)) {
-        return { url: 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(playlistId) + '&rel=0' };
+        return {
+          url: 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(playlistId) + '&rel=0',
+          saveUrl: 'https://www.youtube.com/playlist?list=' + playlistId
+        };
       }
       return null;
     } catch (err) {
@@ -557,7 +563,8 @@
     event.preventDefault();
     if (heroMusicSave.disabled) return;
     var youtubeUrl = heroYoutubeInput.value.trim();
-    if (!youtubeEmbedData(youtubeUrl)) {
+    var track = youtubeEmbedData(youtubeUrl);
+    if (!track) {
       heroMusicStatus.textContent = '⚠ cole um link válido do YouTube Music.';
       heroYoutubeInput.focus();
       return;
@@ -569,9 +576,9 @@
 
     var configs = db.collection('configuracoes');
     var entry = {
-      type: 'music-history',
+      type: 'music-history-capitulo2',
       chapter: 'capitulo2',
-      youtubeUrl: youtubeUrl,
+      youtubeUrl: track.saveUrl,
       name: heroMusicName.value.trim(),
       note: heroMusicNote.value.trim(),
       dateISO: new Date().toISOString(),
@@ -591,7 +598,7 @@
     }).catch(function (err) {
       console.error('Erro ao salvar música e histórico:', err);
       heroMusicStatus.textContent = err && err.code === 'permission-denied'
-        ? '⚠ sem permissão para salvar a música e o histórico.'
+        ? '⚠ O Firebase recusou a música. Confira as regras de music-history-capitulo2 no projeto muraldabebeca.'
         : '⚠ não foi possível salvar. Tente novamente.';
     }).then(function () {
       heroMusicSave.disabled = false;
@@ -600,7 +607,7 @@
   });
 
   if (db) {
-    db.collection('configuracoes').where('type', '==', 'music-history').onSnapshot(function (snapshot) {
+    db.collection('configuracoes').where('type', 'in', ['music-history', 'music-history-capitulo2']).onSnapshot(function (snapshot) {
       var entries = [];
       snapshot.forEach(function (doc) {
         var data = doc.data();

@@ -424,3 +424,26 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   border-left-width:4px;
   background:#ffffffd6;
 }
+
+/* Selo das mensagens da Princesa Beca */
+.card.rebeca-post .rebeca-tag {
+  gap:0;
+  font-size:0;
+}
+.card.rebeca-post .rebeca-tag::before {
+  content:"";
+  display:block;
+  width:23px;
+  height:23px;
+  flex:none;
+  margin-right:6px;
+  background:url("assets/hello-kitty-coracao.gif") center / contain no-repeat;
+  image-rendering:pixelated;
+}
+.card.rebeca-post .rebeca-tag::after {
+  content:"mensagem da Princesa Beca";
+  display:block;
+  color:inherit;
+  font:900 13px/1.35 Nunito,'Segoe UI',sans-serif;
+  animation:none;
+}

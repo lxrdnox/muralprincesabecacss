@@ -383,3 +383,44 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
 }
 .chapter-back:hover,.chapter-back:focus-visible {background:#f7e7fa;transform:translateY(-2px)}
 .empty-state {background:var(--paper);border:1px dashed var(--line);border-radius:20px}
+
+/* Destaque das mensagens da Princesa Beca */
+.card.rebeca-post {
+  --edge:#e879a7;
+  background:radial-gradient(circle at 100% 0,#ffe0ee 0,transparent 42%),linear-gradient(150deg,#fff1f7,#fffdfd 65%);
+  border-color:#e879a7;
+  box-shadow:inset 0 0 0 4px #fff9fc,0 9px 26px #ae527426;
+}
+.card.rebeca-post .rebeca-tag {
+  display:inline-flex;
+  align-items:center;
+  max-width:100%;
+  padding:6px 11px;
+  border:1px solid #f1a8c7;
+  border-radius:10px;
+  background:#ffe0ed;
+  box-shadow:0 2px 0 #bb4b7820;
+  color:#982856;
+  line-height:1.35;
+}
+.card.rebeca-post .card-title {color:#92264f}
+.card.rebeca-post .card-msg {
+  margin-top:9px;
+  padding:11px 13px;
+  border-left:3px solid #e879a7;
+  border-radius:0 10px 10px 0;
+  background:#ffffffb8;
+  color:#603c52;
+}
+.card.rebeca-post .card-footer {border-top-color:#e9a6c3}
+@media(hover:hover) {
+  .cards-grid .card.rebeca-post:hover {
+    border-color:#cf4d84;
+    box-shadow:inset 0 0 0 4px #fff9fc,0 13px 30px #ae52743d;
+  }
+}
+.card-expanded-clone.rebeca-post .card-msg {
+  padding:16px 19px;
+  border-left-width:4px;
+  background:#ffffffd6;
+}

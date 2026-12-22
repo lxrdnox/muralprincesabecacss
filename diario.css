@@ -447,3 +447,35 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   font:900 13px/1.35 Nunito,'Segoe UI',sans-serif;
   animation:none;
 }
+
+/* Coracoes que se espalham ao abrir uma mensagem da Beca */
+.card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::before,
+.card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::after {
+  content:"♥";
+  position:absolute;
+  top:116px;
+  left:50%;
+  z-index:3;
+  pointer-events:none;
+  color:#e65c93;
+  font:900 22px/1 Nunito,sans-serif;
+  text-shadow:0 2px 4px #b5447050;
+  opacity:0;
+  animation:beca-heart-pop 1s cubic-bezier(.16,.75,.3,1) var(--heart-delay,0s) both;
+}
+.card-expanded-clone.rebeca-post.active .card-body::before {--heart-x:-118px;--heart-y:-96px;--heart-turn:-28deg;--heart-delay:.03s}
+.card-expanded-clone.rebeca-post.active .card-body::after {--heart-x:108px;--heart-y:-88px;--heart-turn:24deg;--heart-delay:.12s;color:#f08aaf;font-size:18px}
+.card-expanded-clone.rebeca-post.active .card-top-row::before {--heart-x:-56px;--heart-y:-142px;--heart-turn:-18deg;--heart-delay:.10s;color:#f49abd;font-size:16px}
+.card-expanded-clone.rebeca-post.active .card-top-row::after {--heart-x:65px;--heart-y:-132px;--heart-turn:18deg;--heart-delay:.20s}
+.card-expanded-clone.rebeca-post.active .card-title::before {--heart-x:-90px;--heart-y:-48px;--heart-turn:-30deg;--heart-delay:.22s;color:#f6a5c4;font-size:15px}
+.card-expanded-clone.rebeca-post.active .card-title::after {--heart-x:89px;--heart-y:-43px;--heart-turn:30deg;--heart-delay:.28s;color:#d94b85;font-size:17px}
+@keyframes beca-heart-pop {
+  0% {opacity:0;transform:translate(-50%,0) scale(.3)}
+  20% {opacity:1;transform:translate(-50%,-12px) scale(1.15)}
+  72% {opacity:.9}
+  100% {opacity:0;transform:translate(calc(-50% + var(--heart-x)),var(--heart-y)) rotate(var(--heart-turn)) scale(.85)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::before,
+  .card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::after {display:none}
+}

@@ -448,34 +448,45 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
   animation:none;
 }
 
-/* Coracoes que se espalham ao abrir uma mensagem da Beca */
-.card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::before,
-.card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::after {
+/* Coracoes saem do centro do texto ate as bordas da cartinha */
+.card-expanded-clone.rebeca-post .card-msg {position:relative}
+.card-expanded-clone.rebeca-post.active .card-msg::before {
+  --beca-edge:clamp(82px,32vw,235px);
+  --beca-inner:clamp(45px,17vw,120px);
   content:"♥";
   position:absolute;
-  top:116px;
+  top:50%;
   left:50%;
   z-index:3;
   pointer-events:none;
-  color:#e65c93;
+  color:transparent;
   font:900 22px/1 Nunito,sans-serif;
-  text-shadow:0 2px 4px #b5447050;
+  text-shadow:
+    0 0 0 #e85a91,0 0 0 #f198b7,
+    0 0 0 #d94b85,0 0 0 #f3a2c0,
+    0 0 0 #e56b9e,0 0 0 #f4aac7,
+    0 0 0 #cb4b80,0 0 0 #ee82aa;
   opacity:0;
-  animation:beca-heart-pop 1s cubic-bezier(.16,.75,.3,1) var(--heart-delay,0s) both;
+  animation:beca-heart-burst 1.15s ease-out .12s both;
 }
-.card-expanded-clone.rebeca-post.active .card-body::before {--heart-x:-118px;--heart-y:-96px;--heart-turn:-28deg;--heart-delay:.03s}
-.card-expanded-clone.rebeca-post.active .card-body::after {--heart-x:108px;--heart-y:-88px;--heart-turn:24deg;--heart-delay:.12s;color:#f08aaf;font-size:18px}
-.card-expanded-clone.rebeca-post.active .card-top-row::before {--heart-x:-56px;--heart-y:-142px;--heart-turn:-18deg;--heart-delay:.10s;color:#f49abd;font-size:16px}
-.card-expanded-clone.rebeca-post.active .card-top-row::after {--heart-x:65px;--heart-y:-132px;--heart-turn:18deg;--heart-delay:.20s}
-.card-expanded-clone.rebeca-post.active .card-title::before {--heart-x:-90px;--heart-y:-48px;--heart-turn:-30deg;--heart-delay:.22s;color:#f6a5c4;font-size:15px}
-.card-expanded-clone.rebeca-post.active .card-title::after {--heart-x:89px;--heart-y:-43px;--heart-turn:30deg;--heart-delay:.28s;color:#d94b85;font-size:17px}
-@keyframes beca-heart-pop {
-  0% {opacity:0;transform:translate(-50%,0) scale(.3)}
-  20% {opacity:1;transform:translate(-50%,-12px) scale(1.15)}
-  72% {opacity:.9}
-  100% {opacity:0;transform:translate(calc(-50% + var(--heart-x)),var(--heart-y)) rotate(var(--heart-turn)) scale(.85)}
+@keyframes beca-heart-burst {
+  0% {opacity:0;transform:translate(-50%,-50%) scale(.35)}
+  16% {opacity:1}
+  74% {opacity:.9}
+  100% {
+    opacity:0;
+    transform:translate(-50%,-50%) scale(1);
+    text-shadow:
+      calc(0px - var(--beca-edge)) -38px 0 #e85a91,
+      var(--beca-edge) -42px 0 #f198b7,
+      calc(14px - var(--beca-edge)) 38px 0 #d94b85,
+      calc(var(--beca-edge) - 14px) 42px 0 #f3a2c0,
+      calc(0px - var(--beca-inner)) -66px 0 #e56b9e,
+      var(--beca-inner) -69px 0 #f4aac7,
+      calc(0px - var(--beca-inner)) 67px 0 #cb4b80,
+      var(--beca-inner) 70px 0 #ee82aa;
+  }
 }
 @media(prefers-reduced-motion:reduce) {
-  .card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::before,
-  .card-expanded-clone.rebeca-post.active :is(.card-body,.card-top-row,.card-title)::after {display:none}
+  .card-expanded-clone.rebeca-post.active .card-msg::before {display:none}
 }

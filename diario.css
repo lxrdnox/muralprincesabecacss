@@ -506,3 +506,54 @@ body:not(.playlist)::before {background-image:url("assets/fundo.jpg")}
 @media(prefers-reduced-motion:reduce) {
   .card-expanded-clone.rebeca-post.active .card-msg::before {display:none}
 }
+
+/* Dois GIFs do humor percorrem cada lateral ao abrir a cartinha */
+body:has(.card-expanded-clone.active[data-mood="apaixonado"]) .mural-overlay.active {--trail-gif:url("assets/adesivo-12.gif")}
+body:has(.card-expanded-clone.active[data-mood="saudade"]) .mural-overlay.active {--trail-gif:url("assets/adesivo-13.gif")}
+body:has(.card-expanded-clone.active[data-mood="feliz"]) .mural-overlay.active {--trail-gif:url("assets/adesivo-14.gif")}
+body:has(.card-expanded-clone.active[data-mood="animado"]) .mural-overlay.active {--trail-gif:url("assets/adesivo-15.gif")}
+body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::before,
+body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::after {
+  --trail-size:clamp(42px,4.8vw,64px);
+  content:"";
+  position:absolute;
+  top:-155px;
+  width:max(0px,calc((100vw - min(640px,94vw))/2));
+  height:150px;
+  pointer-events:none;
+  background-image:var(--trail-gif),var(--trail-gif);
+  background-repeat:no-repeat;
+  background-size:var(--trail-size) var(--trail-size),var(--trail-size) var(--trail-size);
+  image-rendering:pixelated;
+  opacity:0;
+}
+body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::before {
+  left:0;
+  background-position:18% 0,76% 70px;
+  animation:trail-left 6s linear .15s both;
+}
+body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::after {
+  right:0;
+  background-position:24% 60px,82% 0;
+  animation:trail-right 6s linear .4s both;
+}
+@keyframes trail-left {
+  0% {opacity:0;transform:translate3d(0,0,0)}
+  12% {opacity:.95;transform:translate3d(12px,20vh,0)}
+  32% {transform:translate3d(-8px,40vh,0)}
+  55% {transform:translate3d(14px,63vh,0)}
+  78% {opacity:.95;transform:translate3d(-7px,83vh,0)}
+  100% {opacity:0;transform:translate3d(0,calc(100dvh + 170px),0)}
+}
+@keyframes trail-right {
+  0% {opacity:0;transform:translate3d(0,0,0)}
+  12% {opacity:.95;transform:translate3d(-12px,20vh,0)}
+  32% {transform:translate3d(8px,40vh,0)}
+  55% {transform:translate3d(-14px,63vh,0)}
+  78% {opacity:.95;transform:translate3d(7px,83vh,0)}
+  100% {opacity:0;transform:translate3d(0,calc(100dvh + 170px),0)}
+}
+@media(max-width:900px), (prefers-reduced-motion:reduce) {
+  body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::before,
+  body:has(.card-expanded-clone.active[data-mood]) .mural-overlay.active::after {display:none}
+}

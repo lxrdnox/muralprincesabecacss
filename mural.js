@@ -96,47 +96,89 @@
     emailjs.init(EMAILJS_PUBLIC_KEY);
   }
 
-  function sendViewConfirmation(btn, cardTitle, cardDate) {
+  // A confirmação é individual por mensagem e permanece neste navegador.
+  var confirmedViews = new Set();
+  var pendingViews = new Set();
+
+  function viewStorageKey(messageId) {
+    return 'mural:' + chapterPrefix + 'visualizada:' + messageId;
+  }
+
+  function isViewConfirmed(messageId) {
+    if (confirmedViews.has(messageId)) return true;
+    try { return localStorage.getItem(viewStorageKey(messageId)) === '1'; }
+    catch (_) { return false; }
+  }
+
+  function rememberViewConfirmation(messageId) {
+    confirmedViews.add(messageId);
+    try { localStorage.setItem(viewStorageKey(messageId), '1'); }
+    catch (_) { /* Continua confirmado durante esta sessão. */ }
+  }
+
+  function renderViewConfirmation(btn, messageId) {
+    var confirmed = isViewConfirmed(messageId);
+    var pending = pendingViews.has(messageId);
+    btn.classList.toggle('is-confirmed', confirmed);
+    btn.disabled = confirmed || pending;
+    if (confirmed) btn.textContent = '✓ mensagem visualizada';
+    else if (pending) btn.textContent = 'enviando...';
+    else btn.innerHTML = viewConfirmLabel;
+  }
+
+  function updateViewConfirmation(btn, messageId, animate) {
+    renderViewConfirmation(btn, messageId);
+    var current = activeClone && activeClone.dataset.id === messageId
+      ? activeClone.querySelector('.view-confirm-btn') : null;
+    if (current && current !== btn) renderViewConfirmation(current, messageId);
+    if (animate && isViewConfirmed(messageId)) {
+      (current || btn).classList.add('just-confirmed');
+    }
+    return current || btn;
+  }
+
+  function sendViewConfirmation(btn, cardTitle, cardDate, messageId) {
+    if (isViewConfirmed(messageId) || pendingViews.has(messageId)) {
+      updateViewConfirmation(btn, messageId, false);
+      return;
+    }
     var message = 'Só pra confirmar que vi a mensagem "' + cardTitle + '"' +
       (cardDate ? ' (' + cardDate + ')' : '') + ' no mural. 💌';
 
     if (emailjsConfigurado()) {
-      btn.disabled = true;
-      btn.innerHTML = 'enviando...';
+      pendingViews.add(messageId);
+      updateViewConfirmation(btn, messageId, false);
 
-      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_email: DESTINATARIO,
-        card_title: cardTitle,
-        card_date: cardDate,
-        message: message
+      Promise.resolve().then(function () {
+        return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: DESTINATARIO,
+          card_title: cardTitle,
+          card_date: cardDate,
+          message: message
+        });
       }).then(function () {
-        btn.innerHTML = '✔ confirmação enviada!';
-        setTimeout(function () {
-          btn.disabled = false;
-          btn.innerHTML = viewConfirmLabel;
-        }, 3500);
+        pendingViews.delete(messageId);
+        rememberViewConfirmation(messageId);
+        updateViewConfirmation(btn, messageId, true);
       }).catch(function (err) {
         console.error('Erro ao enviar via EmailJS:', err);
-        btn.innerHTML = '⚠ erro ao enviar, tente de novo';
-        setTimeout(function () {
-          btn.disabled = false;
-          btn.innerHTML = viewConfirmLabel;
-        }, 3500);
+        pendingViews.delete(messageId);
+        var current = updateViewConfirmation(btn, messageId, false);
+        current.textContent = '⚠ erro ao enviar, tente de novo';
       });
     } else {
-      // Reserva: chaves ainda não configuradas → abre o app de e-mail
+      // A leitura foi confirmada, mas o envio pelo app de e-mail é manual.
       var subject = 'Confirmação de visualização: ' + cardTitle;
       var mailtoUrl = 'mailto:' + DESTINATARIO +
         '?subject=' + encodeURIComponent(subject) +
         '&body=' + encodeURIComponent('Oi!\n\n' + message);
 
-      btn.disabled = true;
-      btn.innerHTML = '✔ e-mail aberto, é só enviar!';
       window.location.href = mailtoUrl;
-
+      rememberViewConfirmation(messageId);
+      var current = updateViewConfirmation(btn, messageId, true);
+      current.textContent = '✓ e-mail aberto, é só enviar!';
       setTimeout(function () {
-        btn.disabled = false;
-        btn.innerHTML = viewConfirmLabel;
+        updateViewConfirmation(btn, messageId, false);
       }, 3500);
     }
   }
@@ -285,7 +327,7 @@
       closeExpanded();
     });
 
-    // Botão "visualizei essa mensagem" → abre o app de e-mail com a confirmação pronta
+    // Confirmação de leitura individual, exibida somente na mensagem aberta.
     var titleEl = clone.querySelector('.card-title');
     var dateEl = clone.querySelector('.card-date-str');
     var cardTitle = titleEl ? titleEl.textContent.trim() : 'mensagem do mural';
@@ -296,7 +338,8 @@
     var confirmBtn = document.createElement('button');
     confirmBtn.className = 'view-confirm-btn';
     confirmBtn.type = 'button';
-    confirmBtn.innerHTML = viewConfirmLabel;
+    confirmBtn.setAttribute('aria-live', 'polite');
+    renderViewConfirmation(confirmBtn, card.dataset.id);
     confirmWrap.appendChild(confirmBtn);
     clone.appendChild(confirmWrap);
     var close = document.createElement('button');
@@ -308,7 +351,7 @@
 
     confirmBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      sendViewConfirmation(confirmBtn, cardTitle, cardDate);
+      sendViewConfirmation(confirmBtn, cardTitle, cardDate, card.dataset.id);
     });
 
     clone.appendChild(createReplyPanel(card.dataset.id));

@@ -575,17 +575,54 @@
   var MM_IMG = '<img src="assets/adesivo-18.gif" style="width:36px;height:36px;image-rendering:pixelated;object-fit:contain;background:#fff0f8;border-radius:50%;padding:2px" alt="my melody">';
   var CHAR_EMOJI = { hk: HK_IMG, ku: KU_IMG, mm: MM_IMG };
 
-  function relativeAgo(date) {
-    var hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    var msgDate = new Date(date);
-    msgDate.setHours(0, 0, 0, 0);
-    var diffMs = hoje.getTime() - msgDate.getTime();
-    var diffDays = Math.round(diffMs / 86400000);
-    if (diffDays <= 0) return 'hoje';
-    if (diffDays === 1) return 'ontem';
-    return diffDays + ' dias atrás';
+  var publicationDayFormatter = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  var publicationTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+
+  function getPublicationDate(data) {
+    var timestamp = data.createdAt && typeof data.createdAt.toDate === 'function'
+      ? data.createdAt.toDate() : null;
+    if (timestamp && Number.isFinite(timestamp.getTime())) return { date: timestamp, hasTime: true };
+    if (typeof data.dateISO !== 'string' || !data.dateISO.trim()) return null;
+    var iso = data.dateISO.trim();
+    // Uma data antiga sem horário não pode ser apresentada como se fosse meia-noite.
+    var dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+    var parsed = new Date(dateOnly ? iso + 'T12:00:00-03:00' : iso);
+    if (!Number.isFinite(parsed.getTime())) return null;
+    return { date: parsed, hasTime: !dateOnly && /T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) };
   }
+
+  // Representa o dia civil de Brasília em UTC apenas para comparar datas.
+  function publicationDay(date) {
+    var parts = {};
+    publicationDayFormatter.formatToParts(date).forEach(function (part) {
+      parts[part.type] = part.value;
+    });
+    return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+  }
+
+  function relativeAgo(date, hasTime, now) {
+    if (!date || !Number.isFinite(date.getTime())) return 'horário indisponível';
+    var diffDays = (publicationDay(now || new Date()) - publicationDay(date)) / 86400000;
+    var relative = diffDays <= 0 ? 'hoje' : diffDays === 1 ? 'ontem' : diffDays + ' dias atrás';
+    return hasTime ? relative + ' às ' + publicationTimeFormatter.format(date) : relative;
+  }
+
+  function refreshPublicationLabels() {
+    var now = new Date();
+    document.querySelectorAll('.card-ago[data-publication-date]').forEach(function (label) {
+      var text = relativeAgo(new Date(label.dataset.publicationDate), label.dataset.hasTime === 'true', now);
+      if (label.textContent !== text) label.textContent = text;
+    });
+  }
+  window.setInterval(refreshPublicationLabels, 60000);
+  window.addEventListener('focus', refreshPublicationLabels);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshPublicationLabels();
+  });
 
   function youtubeEmbedData(rawUrl) {
     var value = String(rawUrl || '').trim();
@@ -1011,13 +1048,15 @@
 
   // Cria o elemento DOM de um card a partir dos dados salvos
   function renderCard(id, data) {
-    var date = data.createdAt && data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.dateISO || Date.now());
+    var publication = getPublicationDate(data);
+    var date = publication ? publication.date : new Date();
+    var calendarDate = publicationDay(date);
     var card = document.createElement('div');
     var character = Object.hasOwn(CHAR_EMOJI, data.character) ? data.character : '';
     var mood = Object.hasOwn(MOOD_EMOJI, data.mood) ? data.mood : '';
     card.className = 'card ' + character;
     card.dataset.id = id;
-    card.dataset.month = MESES_PT[date.getMonth()] + ' ' + date.getFullYear();
+    card.dataset.month = MESES_PT[calendarDate.getUTCMonth()] + ' ' + calendarDate.getUTCFullYear();
     card.dataset.character = data.character;
     card.dataset.mood = data.mood;
     card.dataset.pinned = data.pinned ? 'true' : 'false';
@@ -1032,8 +1071,8 @@
         '<div class="card-body">' +
         '<div class="card-top-row">' +
           '<div class="card-date-block">' +
-            '<span class="card-weekday ' + character + '">' + DIAS_PT[date.getDay()] + '</span>' +
-            '<span class="card-date-str">' + date.getDate() + ' ' + MESES_PT[date.getMonth()].slice(0,3) + ' ' + date.getFullYear() + '</span>' +
+            '<span class="card-weekday ' + character + '">' + DIAS_PT[calendarDate.getUTCDay()] + '</span>' +
+            '<span class="card-date-str">' + calendarDate.getUTCDate() + ' ' + MESES_PT[calendarDate.getUTCMonth()].slice(0,3) + ' ' + calendarDate.getUTCFullYear() + '</span>' +
           '</div>' +
           '<div class="card-emoji-big">' + charEmoji + '</div>' +
         '</div>' +
@@ -1052,10 +1091,16 @@
       '</div>' +
       '<div class="card-footer">' +
         '<div class="mood-tag ' + mood + '">' + moodEmoji + ' ' + mood + '</div>' +
-        '<span class="card-ago">' + relativeAgo(date) + '</span>' +
+        '<span class="card-ago"></span>' +
       '</div>';
 
     // texto via textContent evita qualquer HTML indevido digitado no formulário
+    var agoLabel = card.querySelector('.card-ago');
+    if (publication) {
+      agoLabel.dataset.publicationDate = date.toISOString();
+      agoLabel.dataset.hasTime = String(publication.hasTime);
+    }
+    agoLabel.textContent = relativeAgo(publication ? date : null, publication && publication.hasTime);
     card.querySelector('.card-title').textContent = data.title;
     card.querySelector('.card-msg').textContent = data.message;
     renderMessageImages(card, data);
@@ -1136,16 +1181,15 @@
     snapshot.forEach(function (doc) {
       var data = doc.data();
       total++;
-      var date = data.createdAt && data.createdAt.toDate
-        ? data.createdAt.toDate()
-        : new Date(data.dateISO || Date.now());
+      var publication = getPublicationDate(data);
+      var date = publicationDay(publication ? publication.date : new Date());
 
       if (moodCounts.hasOwnProperty(data.mood)) moodCounts[data.mood]++;
       if (charCounts.hasOwnProperty(data.character)) charCounts[data.character]++;
       if (data.pinned) pinnedCount++;
 
-      var mes = MESES_PT[date.getMonth()];
-      var ano = date.getFullYear();
+      var mes = MESES_PT[date.getUTCMonth()];
+      var ano = date.getUTCFullYear();
       var label = mes + ' ' + ano;
       monthCounts[label] = (monthCounts[label] || 0) + 1;
     });

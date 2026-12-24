@@ -167,7 +167,18 @@ summary {color:var(--rose);font-size:14px;padding:10px;font-weight:800}
 .view-confirm-btn {color:var(--rose);background:var(--blush);border-radius:12px;padding:10px}
 .view-confirm-btn,.add-form-submit {display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .button-gif {display:inline-block;width:25px;height:25px;object-fit:contain;image-rendering:pixelated;flex:none}
-.reply-panel {padding:18px;background:#fff5fa;border-top:1px dashed var(--line)}
+.reply-panel {padding:18px;background:#fff5fa;background:color-mix(in srgb,var(--blush) 36%,white);border-top:1px dashed var(--edge)}
+.card-expanded-clone .reply-panel input,.card-expanded-clone .reply-panel textarea {border-color:var(--edge)}
+.card-expanded-clone .reply-panel :focus-visible,.card-expanded-clone .view-confirm-btn:focus-visible {outline-color:var(--rose)}
+.card-expanded-clone .reply-submit {background:var(--rose)}
+@media(hover:hover){
+  .card-expanded-clone .reply-submit:not(:disabled):hover {background:color-mix(in srgb,var(--rose) 86%,black)}
+}
+.card-expanded-clone .view-confirm-btn.is-confirmed {background:var(--rose);color:#fff;opacity:1;cursor:default}
+@media(prefers-reduced-motion:no-preference){
+  .card-expanded-clone .view-confirm-btn.just-confirmed {animation:view-confirmed .3s ease-out}
+}
+@keyframes view-confirmed {50% {transform:scale(1.035)}}
 .reply-list {max-height:220px;overflow:auto;margin:12px 0}
 .reply-item {background:white;padding:10px;border-radius:12px;margin:6px 0}
 .reply-author {font-weight:900;color:var(--rose)}

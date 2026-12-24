@@ -96,14 +96,9 @@
     emailjs.init(EMAILJS_PUBLIC_KEY);
   }
 
-  // Estado por mensagem, compartilhado pelo Firestore; o armazenamento local
-  // é um cache e permite importar confirmações feitas antes da sincronização.
+  // A confirmação é individual por mensagem e permanece neste navegador.
   var confirmedViews = new Set();
   var pendingViews = new Set();
-  var remoteConfirmedViews = new Set();
-  var syncingViews = new Map();
-  var failedViewSyncs = new Set();
-  var attemptedViewMigrations = new Set();
 
   function viewStorageKey(messageId) {
     return 'mural:' + chapterPrefix + 'visualizada:' + messageId;
@@ -119,71 +114,6 @@
     confirmedViews.add(messageId);
     try { localStorage.setItem(viewStorageKey(messageId), '1'); }
     catch (_) { /* Continua confirmado durante esta sessão. */ }
-  }
-
-  function syncViewConfirmation(messageId) {
-    if (!db || !messageId || remoteConfirmedViews.has(messageId)) return Promise.resolve();
-    if (syncingViews.has(messageId)) return syncingViews.get(messageId);
-    failedViewSyncs.delete(messageId);
-    attemptedViewMigrations.add(messageId);
-    var write = Promise.resolve().then(function () {
-      // update mantém os demais campos e não cria mensagens inexistentes.
-      return db.collection('mensagens').doc(messageId).update({ visualizada: true });
-    }).then(function () {
-      remoteConfirmedViews.add(messageId);
-      failedViewSyncs.delete(messageId);
-    }).catch(function (err) {
-      console.error('Erro ao sincronizar visualização:', err);
-      if (!remoteConfirmedViews.has(messageId)) failedViewSyncs.add(messageId);
-    }).finally(function () {
-      syncingViews.delete(messageId);
-      refreshActiveViewConfirmation(messageId);
-    });
-    syncingViews.set(messageId, write);
-    refreshActiveViewConfirmation(messageId);
-    return write;
-  }
-
-  function receiveViewConfirmation(messageId, data, serverAcknowledged) {
-    if (data.visualizada === true && serverAcknowledged) {
-      var wasRemote = remoteConfirmedViews.has(messageId);
-      remoteConfirmedViews.add(messageId);
-      failedViewSyncs.delete(messageId);
-      rememberViewConfirmation(messageId);
-      if (!wasRemote) refreshActiveViewConfirmation(messageId);
-    } else if (isViewConfirmed(messageId) && !remoteConfirmedViews.has(messageId) &&
-               !attemptedViewMigrations.has(messageId)) {
-      // Importa somente leituras já confirmadas neste navegador, sem e-mail.
-      syncViewConfirmation(messageId);
-    }
-  }
-
-  function renderViewSyncStatus(btn, messageId) {
-    var status = btn.parentElement && btn.parentElement.querySelector('.view-sync-status');
-    if (!status) return;
-    var message = '';
-    if (isViewConfirmed(messageId) && !remoteConfirmedViews.has(messageId)) {
-      if (syncingViews.has(messageId)) message = 'sincronizando leitura...';
-      else if (failedViewSyncs.has(messageId) || !db) {
-        message = 'leitura salva neste aparelho. Não foi possível sincronizar; reabra a mensagem para tentar novamente.';
-      }
-    }
-    status.textContent = message;
-    status.hidden = !message;
-  }
-
-  function refreshActiveViewConfirmation(messageId) {
-    var btn = activeClone && activeClone.dataset.id === messageId
-      ? activeClone.querySelector('.view-confirm-btn') : null;
-    if (btn) {
-      // Evita recriar os GIFs quando apenas o estado de sincronização muda.
-      var shouldBeConfirmed = isViewConfirmed(messageId);
-      if (btn.classList.contains('is-confirmed') !== shouldBeConfirmed ||
-          btn.disabled !== pendingViews.has(messageId)) {
-        renderViewConfirmation(btn, messageId);
-      }
-      renderViewSyncStatus(btn, messageId);
-    }
   }
 
   // GIFs escolhidos para a confirmação de leitura de cada personagem.
@@ -214,7 +144,6 @@
       }
     }
     else btn.innerHTML = viewConfirmLabel;
-    renderViewSyncStatus(btn, messageId);
   }
 
   function updateViewConfirmation(btn, messageId, animate) {
@@ -259,7 +188,6 @@
       }).then(function () {
         pendingViews.delete(messageId);
         rememberViewConfirmation(messageId);
-        syncViewConfirmation(messageId);
         var current = updateViewConfirmation(btn, messageId, true);
         if (alreadyConfirmed) setViewConfirmationStatus(current, 'confirmação reenviada!');
       }).catch(function (err) {
@@ -278,7 +206,6 @@
 
       window.location.href = mailtoUrl;
       rememberViewConfirmation(messageId);
-      syncViewConfirmation(messageId);
       var current = updateViewConfirmation(btn, messageId, true);
       setViewConfirmationStatus(current, 'e-mail aberto, é só enviar!');
     }
@@ -461,11 +388,6 @@
     confirmStatus.hidden = true;
     confirmWrap.appendChild(resendPrompt);
     confirmWrap.appendChild(confirmStatus);
-    var syncStatus = document.createElement('p');
-    syncStatus.className = 'view-confirm-status view-sync-status';
-    syncStatus.setAttribute('role', 'status');
-    syncStatus.hidden = true;
-    confirmWrap.appendChild(syncStatus);
     clone.appendChild(confirmWrap);
     var close = document.createElement('button');
     close.className = 'letter-close';
@@ -509,10 +431,6 @@
 
     document.body.appendChild(clone);
     activeClone = clone;
-    if (isViewConfirmed(card.dataset.id) && !remoteConfirmedViews.has(card.dataset.id)) {
-      syncViewConfirmation(card.dataset.id);
-    }
-    renderViewSyncStatus(confirmBtn, card.dataset.id);
     close.focus({preventScroll:true});
     card.style.visibility = 'hidden';
 
@@ -1340,13 +1258,7 @@
       // Mantém a ordem cronológica dos meses e destaca as fixadas em cada mês.
       var months = new Map();
       entries.forEach(function (doc) {
-        var data = doc.data();
-        receiveViewConfirmation(doc.id, data, !doc.metadata.hasPendingWrites);
-        var card = renderCard(doc.id, data);
-        if (activeClone && activeClone.dataset.id === doc.id) {
-          card.style.visibility = 'hidden';
-          activeOriginal = card;
-        }
+        var card = renderCard(doc.id, doc.data());
         if (!months.has(card.dataset.month)) months.set(card.dataset.month, []);
         months.get(card.dataset.month).push(card);
       });

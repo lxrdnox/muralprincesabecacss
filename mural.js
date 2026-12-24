@@ -127,8 +127,9 @@
     var confirmed = isViewConfirmed(messageId);
     var pending = pendingViews.has(messageId);
     btn.classList.toggle('is-confirmed', confirmed);
-    btn.disabled = confirmed || pending;
-    if (confirmed) {
+    btn.disabled = pending;
+    if (pending) btn.textContent = confirmed ? 'reenviando...' : 'enviando...';
+    else if (confirmed) {
       btn.textContent = 'mensagem visualizada';
       var gifSrc = Object.hasOwn(viewConfirmationGifs, btn.dataset.character)
         ? viewConfirmationGifs[btn.dataset.character] : null;
@@ -142,7 +143,6 @@
         btn.appendChild(gif.cloneNode(true));
       }
     }
-    else if (pending) btn.textContent = 'enviando...';
     else btn.innerHTML = viewConfirmLabel;
   }
 
@@ -157,11 +157,20 @@
     return current || btn;
   }
 
-  function sendViewConfirmation(btn, cardTitle, cardDate, messageId) {
-    if (isViewConfirmed(messageId) || pendingViews.has(messageId)) {
+  function setViewConfirmationStatus(btn, message) {
+    var status = btn.parentElement.querySelector('.view-confirm-status');
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function sendViewConfirmation(btn, cardTitle, cardDate, messageId, allowResend) {
+    var alreadyConfirmed = isViewConfirmed(messageId);
+    if ((alreadyConfirmed && !allowResend) || pendingViews.has(messageId)) {
       updateViewConfirmation(btn, messageId, false);
       return;
     }
+    setViewConfirmationStatus(btn, '');
     var message = 'Só pra confirmar que vi a mensagem "' + cardTitle + '"' +
       (cardDate ? ' (' + cardDate + ')' : '') + ' no mural. 💌';
 
@@ -179,12 +188,14 @@
       }).then(function () {
         pendingViews.delete(messageId);
         rememberViewConfirmation(messageId);
-        updateViewConfirmation(btn, messageId, true);
+        var current = updateViewConfirmation(btn, messageId, true);
+        if (alreadyConfirmed) setViewConfirmationStatus(current, 'confirmação reenviada!');
       }).catch(function (err) {
         console.error('Erro ao enviar via EmailJS:', err);
         pendingViews.delete(messageId);
         var current = updateViewConfirmation(btn, messageId, false);
-        current.textContent = '⚠ erro ao enviar, tente de novo';
+        if (alreadyConfirmed) setViewConfirmationStatus(current, 'não foi possível reenviar, tente de novo.');
+        else current.textContent = '⚠ erro ao enviar, tente de novo';
       });
     } else {
       // A leitura foi confirmada, mas o envio pelo app de e-mail é manual.
@@ -196,10 +207,7 @@
       window.location.href = mailtoUrl;
       rememberViewConfirmation(messageId);
       var current = updateViewConfirmation(btn, messageId, true);
-      current.textContent = '✓ e-mail aberto, é só enviar!';
-      setTimeout(function () {
-        updateViewConfirmation(btn, messageId, false);
-      }, 3500);
+      setViewConfirmationStatus(current, 'e-mail aberto, é só enviar!');
     }
   }
 
@@ -362,6 +370,24 @@
     confirmBtn.dataset.character = card.dataset.character;
     renderViewConfirmation(confirmBtn, card.dataset.id);
     confirmWrap.appendChild(confirmBtn);
+    var resendPrompt = document.createElement('div');
+    resendPrompt.className = 'view-resend-prompt';
+    resendPrompt.hidden = true;
+    resendPrompt.innerHTML =
+      '<p>você deseja enviar novamente?</p>' +
+      '<div class="view-resend-actions">' +
+        '<button type="button" class="view-resend-yes">sim</button>' +
+        '<button type="button" class="view-resend-no">não</button>' +
+      '</div>';
+    resendPrompt.addEventListener('click', function (e) { e.stopPropagation(); });
+    var resendYes = resendPrompt.querySelector('.view-resend-yes');
+    var resendNo = resendPrompt.querySelector('.view-resend-no');
+    var confirmStatus = document.createElement('p');
+    confirmStatus.className = 'view-confirm-status';
+    confirmStatus.setAttribute('role', 'status');
+    confirmStatus.hidden = true;
+    confirmWrap.appendChild(resendPrompt);
+    confirmWrap.appendChild(confirmStatus);
     clone.appendChild(confirmWrap);
     var close = document.createElement('button');
     close.className = 'letter-close';
@@ -370,9 +396,35 @@
     close.onclick = closeExpanded;
     clone.prepend(close);
 
+    function closeResendPrompt() {
+      resendPrompt.hidden = true;
+      confirmBtn.setAttribute('aria-expanded', 'false');
+    }
+
     confirmBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      sendViewConfirmation(confirmBtn, cardTitle, cardDate, card.dataset.id);
+      if (pendingViews.has(card.dataset.id)) return;
+      if (isViewConfirmed(card.dataset.id)) {
+        if (!resendPrompt.hidden) {
+          closeResendPrompt();
+          return;
+        }
+        setViewConfirmationStatus(confirmBtn, '');
+        resendPrompt.hidden = false;
+        confirmBtn.setAttribute('aria-expanded', 'true');
+        resendNo.focus({preventScroll:true});
+      } else {
+        sendViewConfirmation(confirmBtn, cardTitle, cardDate, card.dataset.id);
+      }
+    });
+
+    resendNo.addEventListener('click', function () {
+      closeResendPrompt();
+      confirmBtn.focus({preventScroll:true});
+    });
+    resendYes.addEventListener('click', function () {
+      closeResendPrompt();
+      sendViewConfirmation(confirmBtn, cardTitle, cardDate, card.dataset.id, true);
     });
 
     clone.appendChild(createReplyPanel(card.dataset.id));

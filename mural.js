@@ -129,7 +129,7 @@
     btn.classList.toggle('is-confirmed', confirmed);
     btn.disabled = confirmed || pending;
     if (confirmed) {
-      btn.textContent = '✓ mensagem visualizada';
+      btn.textContent = 'mensagem visualizada';
       var gifSrc = Object.hasOwn(viewConfirmationGifs, btn.dataset.character)
         ? viewConfirmationGifs[btn.dataset.character] : null;
       if (gifSrc) {
@@ -138,7 +138,8 @@
         gif.src = gifSrc;
         gif.alt = '';
         gif.setAttribute('aria-hidden', 'true');
-        btn.appendChild(gif);
+        btn.prepend(gif);
+        btn.appendChild(gif.cloneNode(true));
       }
     }
     else if (pending) btn.textContent = 'enviando...';

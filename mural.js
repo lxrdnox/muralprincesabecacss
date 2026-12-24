@@ -116,12 +116,31 @@
     catch (_) { /* Continua confirmado durante esta sessão. */ }
   }
 
+  // GIFs escolhidos para a confirmação de leitura de cada personagem.
+  var viewConfirmationGifs = {
+    hk: 'assets/816767-hellokittywave.gif',
+    ku: 'assets/932709-kuromicheer.gif',
+    mm: 'assets/385998-mymelodyspin.gif'
+  };
+
   function renderViewConfirmation(btn, messageId) {
     var confirmed = isViewConfirmed(messageId);
     var pending = pendingViews.has(messageId);
     btn.classList.toggle('is-confirmed', confirmed);
     btn.disabled = confirmed || pending;
-    if (confirmed) btn.textContent = '✓ mensagem visualizada';
+    if (confirmed) {
+      btn.textContent = '✓ mensagem visualizada';
+      var gifSrc = Object.hasOwn(viewConfirmationGifs, btn.dataset.character)
+        ? viewConfirmationGifs[btn.dataset.character] : null;
+      if (gifSrc) {
+        var gif = document.createElement('img');
+        gif.className = 'button-gif';
+        gif.src = gifSrc;
+        gif.alt = '';
+        gif.setAttribute('aria-hidden', 'true');
+        btn.appendChild(gif);
+      }
+    }
     else if (pending) btn.textContent = 'enviando...';
     else btn.innerHTML = viewConfirmLabel;
   }
@@ -339,6 +358,7 @@
     confirmBtn.className = 'view-confirm-btn';
     confirmBtn.type = 'button';
     confirmBtn.setAttribute('aria-live', 'polite');
+    confirmBtn.dataset.character = card.dataset.character;
     renderViewConfirmation(confirmBtn, card.dataset.id);
     confirmWrap.appendChild(confirmBtn);
     clone.appendChild(confirmWrap);

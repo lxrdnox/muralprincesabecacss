@@ -129,9 +129,14 @@ summary {color:var(--rose);font-size:14px;padding:10px;font-weight:800}
 .rebeca-tag {margin-top:10px;width:fit-content;background:#ffdbea;color:#a32e60;font-size:13px;border:1px dashed #f496bd}
 .rebeca-tag:after {content:' ✦';display:inline-block;animation:pulse 3s infinite}
 .card-images {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.card-image-link:only-child {grid-column:1/-1}
+.message-photo:only-child {grid-column:1/-1}
+.message-photo {min-width:0;text-align:center}
+.message-photo .card-image {max-height:50vh;object-fit:contain}
+.remove-photo {color:var(--rose);font-size:12px;min-height:42px;padding:0 12px}
+.remove-photo:hover {text-decoration:underline}
+@media (max-width:480px) {.card-images {grid-template-columns:1fr}}
 .card-image {width:100%;border-radius:12px;margin-top:10px}
-.cards-grid .card-image {max-height:190px;object-fit:cover}
+.cards-grid .card-images,.cards-grid .card-image-actions {display:none}
 .card-image-buttons button {min-height:38px;color:var(--muted);font-size:12px;margin-right:6px}
 .card-image-buttons button:hover {text-decoration:underline;color:var(--rose)}
 @media(hover:hover){

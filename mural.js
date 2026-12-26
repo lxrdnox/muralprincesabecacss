@@ -344,6 +344,10 @@
 
     var clone = card.cloneNode(true);
     clone.classList.add('card-expanded-clone');
+    if (card.messageImages) {
+      clone.querySelector('.card-image-actions').hidden = false;
+      renderMessageImages(clone, card.messageImages);
+    }
     clone.setAttribute('role','dialog');
     clone.setAttribute('aria-modal','true');
     clone.setAttribute('aria-label',card.querySelector('.card-title').textContent);
@@ -798,131 +802,125 @@
     return images;
   }
 
-  function appendImageToGallery(gallery, image) {
-    if (!gallery || !image || !image.url) return;
-    var imageId = String(image.id || image.url);
-    var duplicate = Array.prototype.some.call(gallery.querySelectorAll('.card-image-link'), function (link) {
-      return link.dataset.imageId === imageId;
-    });
-    if (duplicate) return;
-
-    var link = document.createElement('a');
-    link.className = 'card-image-link';
-    link.href = image.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.dataset.imageId = imageId;
-    link.dataset.imageSource = image.source || '';
-    link.setAttribute('aria-label', 'Abrir imagem em tamanho completo');
-
-    var img = document.createElement('img');
-    img.className = 'card-image';
-    img.src = image.url;
-    img.alt = image.name ? 'Imagem anexada: ' + image.name : 'Imagem anexada à mensagem';
-    img.loading = 'lazy';
-    link.appendChild(img);
-    link.addEventListener('click', function (event) { event.stopPropagation(); });
-    gallery.appendChild(link);
-  }
-
-  function renderMessageImages(card, data) {
+  function renderMessageImages(card, images) {
+    var before = card.messageImages;
+    if (before && before.length === images.length && before.every(function (photo, i) {
+      return photo.id === images[i].id && photo.url === images[i].url;
+    })) return;
+    card.messageImages = images;
     var gallery = card.querySelector('.card-images');
-    var images = getMessageImages(data);
-    images.forEach(function (image) { appendImageToGallery(gallery, image); });
-    syncImageControls(card, images.length > 0);
+    gallery.replaceChildren();
+    images.forEach(function (image, index) {
+      var item = document.createElement('div');
+      item.className = 'message-photo';
+      var link = document.createElement('a');
+      link.className = 'card-image-link';
+      link.href = image.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      var img = document.createElement('img');
+      img.className = 'card-image';
+      img.alt = image.name || 'Foto ' + (index + 1);
+      img.src = image.url;
+      link.appendChild(img);
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-photo';
+      remove.textContent = 'Remover foto';
+      remove.setAttribute('aria-label', 'Remover foto ' + (index + 1));
+      remove.onclick = function () {
+        if (window.confirm('Remover apenas esta foto da mensagem?')) {
+          changePhotos(card, [], image);
+        }
+      };
+      item.append(link, remove);
+      gallery.appendChild(item);
+    });
+    card.querySelector('.card-image-add').textContent = images.length ? '📷 adicionar mais fotos' : '📷 adicionar fotos';
+    setPhotoBusy(card, pendingPhotos.has(card.dataset.id));
   }
 
-  function syncImageControls(card, hasImage) {
-    var addButton = card.querySelector('.card-image-add');
-    var removeButton = card.querySelector('.card-image-remove');
-    if (addButton && !addButton.disabled) addButton.textContent = hasImage ? '📷 trocar imagem' : '📷 adicionar imagem';
-    if (removeButton) removeButton.hidden = !hasImage;
-  }
-
-  function eachCardWithId(messageId, callback) {
-    document.querySelectorAll('.card[data-id]').forEach(function (card) {
-      if (card.dataset.id === messageId) callback(card);
+  var pendingPhotos = new Set();
+  function setPhotoBusy(card, busy) {
+    card.querySelectorAll('.card-image-add, .remove-photo').forEach(function (button) {
+      button.disabled = busy;
     });
   }
 
-  function setImageUploadState(messageId, options) {
-    eachCardWithId(messageId, function (card) {
-      var button = card.querySelector('.card-image-add');
-      var status = card.querySelector('.card-image-status');
-      if (button) {
-        button.disabled = !!options.busy;
-        button.textContent = options.buttonText || (card.querySelector('.card-image-link') ? '📷 trocar imagem' : '📷 adicionar imagem');
+  function photoBytes(images) {
+    return new Blob([JSON.stringify(images)]).size;
+  }
+
+  async function changePhotos(card, files, removed) {
+    var id = card.dataset.id;
+    if (pendingPhotos.has(id)) return;
+    pendingPhotos.add(id);
+    setPhotoBusy(card, true);
+    function status(message) {
+      if (activeClone && activeClone.dataset.id === id) {
+        activeClone.querySelector('.card-image-status').textContent = message;
       }
-      if (status) status.textContent = options.statusText || '';
-    });
-  }
-
-  function appendUploadedImage(messageId, image) {
-    eachCardWithId(messageId, function (card) {
-      var gallery = card.querySelector('.card-images');
-      if (image.source === 'inline') {
-        gallery.querySelectorAll('.card-image-link[data-image-source="inline"]').forEach(function (oldImage) { oldImage.remove(); });
-      }
-      appendImageToGallery(gallery, image);
-      syncImageControls(card, true);
-    });
-  }
-
-  function setImageRemovalState(messageId, busy, statusText) {
-    eachCardWithId(messageId, function (card) {
-      var addButton = card.querySelector('.card-image-add');
-      var removeButton = card.querySelector('.card-image-remove');
-      var status = card.querySelector('.card-image-status');
-      if (addButton) addButton.disabled = busy;
-      if (removeButton) {
-        removeButton.disabled = busy;
-        removeButton.textContent = busy ? 'removendo...' : '🗑 remover imagem';
-      }
-      if (status) status.textContent = statusText || '';
-    });
-  }
-
-  function clearMessageImages(messageId) {
-    eachCardWithId(messageId, function (card) {
-      var gallery = card.querySelector('.card-images');
-      if (gallery) gallery.innerHTML = '';
-      card.style.height = 'auto';
-      card.style.minHeight = '0';
-      syncImageControls(card, false);
-    });
-  }
-
-  function removeMessageImages(messageId) {
-    if (!window.confirm('Remover a imagem desta mensagem?')) return;
-    if (!db) {
-      setImageRemovalState(messageId, false, '⚠ o banco do mural ainda não está disponível.');
-      return;
     }
-
-    setImageRemovalState(messageId, true, 'removendo imagem...');
-    db.collection('mensagens').doc(messageId).update({
-      imageData: firebase.firestore.FieldValue.delete(),
-      imageUrl: firebase.firestore.FieldValue.delete(),
-      images: firebase.firestore.FieldValue.delete()
-    }).then(function () {
-      clearMessageImages(messageId);
-      setImageRemovalState(messageId, false, '✔ imagem removida!');
-      setTimeout(function () { setImageRemovalState(messageId, false, ''); }, 2200);
-    }).catch(function (err) {
-      console.error('Erro ao remover imagem:', err);
-      setImageRemovalState(messageId, false, err && err.code === 'permission-denied'
-        ? '⚠ sem permissão para alterar esta mensagem.'
-        : '⚠ não foi possível remover a imagem. Tente novamente.');
-    });
+    var limit = 930000;
+    var full = 'Espaço insuficiente. Selecione menos fotos ou remova uma foto antes de tentar novamente.';
+    try {
+      var ref = db.collection('mensagens').doc(id);
+      var added = [];
+      if (!removed) {
+        var current = getMessageImages((await ref.get()).data());
+        var budget = Math.min(650000, Math.floor((limit - photoBytes(current)) / Math.max(current.length ? 2 : 3, files.length)) - 512);
+        if (budget < 4096) throw new RangeError(full);
+        for (var i = 0; i < files.length; i++) {
+          var file = files[i];
+          if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.size > 10485760) {
+            throw new RangeError('Escolha JPG, PNG, WebP ou GIF de até 10 MB por foto.');
+          }
+          status('Preparando foto ' + (i + 1) + ' de ' + files.length + '…');
+          var photo = await compressImageForFirestore(file, budget);
+          photo.id = db.collection('mensagens').doc().id;
+          photo.name = file.name.slice(0, 120);
+          photo.source = 'inline';
+          added.push(photo);
+        }
+      }
+      status(removed ? 'Removendo foto…' : 'Salvando fotos…');
+      await db.runTransaction(async function (transaction) {
+        var snapshot = await transaction.get(ref);
+        var images = getMessageImages(snapshot.data());
+        if (removed) {
+          var index = images.findIndex(function (image) {
+            return image.id === removed.id && image.url === removed.url;
+          });
+          if (index < 0) return;
+          images.splice(index, 1);
+        } else {
+          images = images.concat(added);
+          if (photoBytes(images) > limit) throw new RangeError(full);
+        }
+        transaction.update(ref, {
+          images: images,
+          imageUrl: firebase.firestore.FieldValue.delete(),
+          imageData: firebase.firestore.FieldValue.delete()
+        });
+      });
+      status(removed ? '✔ Foto removida!' : added.length === 1 ? '✔ Foto adicionada!' : '✔ Fotos adicionadas!');
+    } catch (error) {
+      console.error('Erro ao atualizar fotos:', error);
+      status('⚠ ' + (error instanceof RangeError ? error.message :
+        error.code === 'permission-denied' ? 'Sem permissão para alterar fotos.' : 'Não foi possível alterar as fotos. Tente novamente.'));
+    } finally {
+      pendingPhotos.delete(id);
+      if (activeClone && activeClone.dataset.id === id) setPhotoBusy(activeClone, false);
+    }
   }
 
-  function compressImageForFirestore(file) {
+  function compressImageForFirestore(file, maxEncodedLength) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
       reader.onerror = function () { reject(new Error('Não foi possível ler o arquivo.')); };
       reader.onload = function () {
         // GIFs pequenos são mantidos como enviados, inclusive com animação.
-        if (file.type === 'image/gif' && file.size <= 480 * 1024) {
+        if (file.type === 'image/gif' && reader.result.length <= maxEncodedLength) {
           resolve({ url: reader.result, type: file.type, size: file.size });
           return;
         }
@@ -938,9 +936,8 @@
           var context = canvas.getContext('2d');
           var dataUrl = '';
           var quality = 0.84;
-          var maxEncodedLength = 650000;
 
-          for (var attempt = 0; attempt < 8; attempt++) {
+          for (var attempt = 0; attempt < 16; attempt++) {
             canvas.width = width;
             canvas.height = height;
             context = canvas.getContext('2d');
@@ -957,7 +954,7 @@
           }
 
           if (!dataUrl || dataUrl.length > maxEncodedLength) {
-            reject(new Error('A imagem ficou grande demais mesmo após a otimização.'));
+            reject(new RangeError('A imagem ficou grande demais mesmo após a otimização.'));
             return;
           }
           resolve({
@@ -972,51 +969,6 @@
     });
   }
 
-  function uploadMessageImage(messageId, file) {
-    var allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    var maxSize = 10 * 1024 * 1024;
-
-    if (!file || allowedTypes.indexOf(file.type) === -1) {
-      setImageUploadState(messageId, { statusText: '⚠ escolha uma imagem JPG, PNG, WEBP ou GIF.' });
-      return;
-    }
-    if (file.size > maxSize) {
-      setImageUploadState(messageId, { statusText: '⚠ a imagem deve ter no máximo 10 MB.' });
-      return;
-    }
-    if (!db) {
-      setImageUploadState(messageId, { statusText: '⚠ o banco do mural ainda não está disponível.' });
-      return;
-    }
-
-    var imageId = Date.now() + '-' + Math.random().toString(36).slice(2, 9);
-    setImageUploadState(messageId, { busy: true, buttonText: 'preparando imagem...', statusText: 'otimizando para enviar mais rápido' });
-
-    compressImageForFirestore(file).then(function (optimized) {
-      var image = {
-        id: imageId,
-        url: optimized.url,
-        name: file.name,
-        type: optimized.type,
-        size: optimized.size,
-        source: 'inline',
-        uploadedAtISO: new Date().toISOString()
-      };
-      setImageUploadState(messageId, { busy: true, buttonText: 'salvando imagem...', statusText: 'só mais um instante' });
-      return db.collection('mensagens').doc(messageId).update({ imageData: image }).then(function () { return image; });
-    }).then(function (image) {
-      appendUploadedImage(messageId, image);
-      setImageUploadState(messageId, { statusText: '✔ imagem adicionada!' });
-      setTimeout(function () { setImageUploadState(messageId, {}); }, 2200);
-    }).catch(function (err) {
-      console.error('Erro ao salvar imagem:', err);
-      var message = err && err.code === 'permission-denied'
-        ? '⚠ sem permissão para atualizar esta mensagem no banco.'
-        : '⚠ não foi possível salvar a imagem. Tente outra imagem.';
-      setImageUploadState(messageId, { statusText: message });
-    });
-  }
-
   document.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('.card-image-add');
     if (!button) return;
@@ -1027,23 +979,14 @@
     if (input) input.click();
   });
 
-  document.addEventListener('click', function (event) {
-    var button = event.target.closest && event.target.closest('.card-image-remove');
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    var card = button.closest('.card');
-    if (card && card.dataset.id) removeMessageImages(card.dataset.id);
-  });
-
   document.addEventListener('change', function (event) {
     if (!event.target.classList || !event.target.classList.contains('card-image-input')) return;
     event.stopPropagation();
     var input = event.target;
     var card = input.closest('.card');
-    var file = input.files && input.files[0];
+    var files = Array.from(input.files || []);
     input.value = '';
-    if (card && card.dataset.id && file) uploadMessageImage(card.dataset.id, file);
+    if (card === activeClone && files.length) changePhotos(card, files);
   });
 
   // Cria o elemento DOM de um card a partir dos dados salvos
@@ -1080,12 +1023,11 @@
         '<div class="card-title"></div>' +
         '<div class="card-msg"></div>' +
         '<div class="card-images" aria-label="Imagens da mensagem"></div>' +
-        '<div class="card-image-actions">' +
+        '<div class="card-image-actions" hidden>' +
           '<div class="card-image-buttons">' +
             '<button type="button" class="card-image-add">📷 adicionar imagem</button>' +
-            '<button type="button" class="card-image-remove" hidden>🗑 remover imagem</button>' +
           '</div>' +
-          '<input class="card-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Selecionar imagem para esta mensagem">' +
+          '<input class="card-image-input" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Selecionar fotos para esta mensagem">' +
           '<p class="card-image-status" aria-live="polite"></p>' +
         '</div>' +
       '</div>' +
@@ -1103,7 +1045,12 @@
     agoLabel.textContent = relativeAgo(publication ? date : null, publication && publication.hasTime);
     card.querySelector('.card-title').textContent = data.title;
     card.querySelector('.card-msg').textContent = data.message;
-    renderMessageImages(card, data);
+    card.messageImages = getMessageImages(data);
+    if (activeClone && activeClone.dataset.id === id) {
+      renderMessageImages(activeClone, card.messageImages);
+      activeOriginal = card;
+      card.style.visibility = 'hidden';
+    }
 
     wireCardClick(card);
     return card;
